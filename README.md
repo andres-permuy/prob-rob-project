@@ -29,8 +29,22 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
-Tests:
+Offline evaluation needs a venv with `--system-site-packages` (so it keeps ROS's numpy 1.26), using the pins in [`eval/requirements-wsl.txt`](eval/requirements-wsl.txt):
+```bash
+python3 -m venv --system-site-packages ~/eskf_venv && source ~/eskf_venv/bin/activate
+pip install -r eval/requirements-wsl.txt
+pip install --no-deps -e eskf_odom -e eval
+```
+
+Tests (with the workspace and the venv both sourced):
 ```bash
 cd ~/eskf_ws/src/prob-rob-project
-python3 -m pytest eskf_odom/test -q
+python3 -m pytest -q eskf_sim/test eskf_odom/test eval/tests
+```
+
+Run one trial, replay it, and score it:
+```bash
+ros2 launch eskf_sim trial_launch.py out_dir:=$HOME/eskf_runs/demo trajectory:=square_1m seed:=1 wheel_slip:=0.12 cmd_noise:=0.01
+python -m eskf_odom.replay_bag $HOME/eskf_runs/demo [--enc-std 0.05 --imu-noise-scale 2]
+python -m eskf_eval.trial $HOME/eskf_runs/demo [--grid enc0.05_imu2]
 ```

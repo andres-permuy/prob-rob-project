@@ -1,0 +1,14 @@
+# Versions verified in WSL Ubuntu 24.04 + ROS 2 Jazzy (2026-12-12).
+# Create:  python3 -m venv --system-site-packages ~/eskf_venv && source ~/eskf_venv/bin/activate
+#          pip install -r eval/requirements-wsl.txt && pip install --no-deps -e eskf_odom -e eval
+# numpy is pinned to the system/ROS version (ROS binary packages are built against numpy 1.x);
+# pyarrow >= 21 requires numpy 2, hence the pin.
+# scipy (1.11.4), matplotlib (3.6.3) and pyyaml come from Ubuntu's python3-* packages via
+# --system-site-packages (verified with those versions).
+numpy==1.26.4
+pandas==3.0.6
+pyarrow==20.0.0
+mcap==1.7.0
+mcap-ros2-support==0.7.0
+zstandard==0.26.0
+jinja2

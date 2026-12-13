@@ -29,9 +29,8 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            # Added in later milestones:
-            #   'eskf_node = eskf_odom.eskf_node:main',     (M3/M7, live)
-            #   'replay_bag = eskf_odom.replay_bag:main',   (M4, offline)
+            'replay_bag = eskf_odom.replay_bag:main',   # offline (needs pandas, pyarrow, mcap-ros2-support)
+            # M7: 'eskf_node = eskf_odom.eskf_node:main' (live)
         ],
     },
 )

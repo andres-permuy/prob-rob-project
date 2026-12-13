@@ -8,10 +8,10 @@ version = "0.1.0"
 description = "Evaluation, statistics and figures for the ESKF sensor-configuration study (no ROS required)"
 requires-python = ">=3.10"
 dependencies = [
-  "numpy",
+  "numpy<2",             # ROS 2 Jazzy binaries are built against numpy 1.x
   "scipy",
   "pandas",
-  "pyarrow",
+  "pyarrow<21",          # pyarrow >= 21 requires numpy 2
   "matplotlib",
   "pyyaml",
   "jinja2",              # pandas Styler.to_latex

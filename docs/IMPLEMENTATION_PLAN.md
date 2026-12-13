@@ -320,6 +320,15 @@ Where these conflict with §4–§6b, these win.
    - **Check:** with a prior of 0.01 it is consistent through 4 s.
    - **Response:** optional static IMU calibration (`init.{gyro,accel}_bias_calibration`) from the parked window before the start event, applied identically to every IMU config. It is off by default; **decide in M5**. Report the effect either way.
 5. **IMU:** at rest, accel x has a +0.055 m/s² tilt bias, which `b_a` must absorb. There is no lever arm. The real accel noise (0.034 m/s² in x) is larger than the SDF value, so the floor stays at 0.05 m/s².
+8. **M4 replay and evaluation, verified on the M3 trial** (`square_1m`, slip 0.12, cmd noise 0.01, seed 1).
+   - **Speed:** replaying all six configs takes 2.3 s per trial and noise setting, with no late events. Output goes to `est/<grid>/est_<cfg>.parquet` plus `replay.yaml`; evaluation writes `metrics.csv` and `fig/F1`, `fig/F2`.
+   - **Accuracy:** with the untuned defaults, final drift is 0.77–0.81% for the CV configs with encoders, against 0.85% for `/odom`. The CMD configs drift 1.3–1.65%. `imu_cv` diverges to about 25 m, which is expected: nothing observes `v`, the +0.055 m/s² tilt bias integrates twice, and the filter's σ (23 m) admits it.
+   - **Consistency:** every config is overconfident. NIS/dof is 15–104, ANEES for the CV configs with encoders is 88–223, and ANEES for the CMD configs is 840–1270.
+   - **Diagnosis, the M5 tuning target:** the gyro-bias state absorbs the error from the other ω source. `encimu_cv` drives `b_g` to −0.0011 rad/s while the true bias is about 0, and 0.0011 × 44 s = 2.8°, exactly its heading drift. Meanwhile `imu_cv`, with the gyro alone, has 0.04° heading RMSE. The same happens in the CMD configs (b_g −0.002) and in `b_a` (−0.22 for `encimu_cmd`).
+   - **Levers for M5:**
+     - Inflate the encoder R to cover slip, on NIS evidence.
+     - Raise `q_ω` and `q_v` in CMD.
+     - Tighten the `b_g` prior through static calibration.
 
 ## 7. Phase 0: check before writing the sweep code
 
