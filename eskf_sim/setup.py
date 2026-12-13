@@ -32,8 +32,11 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            # Added in M3/M5: trajectory_player, cmd_vel_noise_injector,
-            # encoder_noise_injector, gt_relay, run_sweep, validate_bag
+            'trajectory_player = eskf_sim.trajectory_player:main',
+            'cmd_vel_noise_injector = eskf_sim.cmd_vel_noise_injector:main',
+            'gt_relay = eskf_sim.gt_relay:main',
+            'validate_bag = eskf_sim.validate_bag:main',
+            # M5: run_sweep
         ],
     },
 )

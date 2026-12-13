@@ -1,0 +1,11 @@
+name: square_1m
+rate_hz: 50
+settle_s: 3.0
+tail_s: 2.0
+segments:
+  - {label: parked, duration: 1.0}
+  - repeat: 4
+    segments:
+      - {label: edge, distance: 1.0, v: 0.15}     # 6.67 s
+      - {label: turn, turn_deg: 90, w: 0.4}       # 3.93 s
+  - {label: parked, duration: 1.0}

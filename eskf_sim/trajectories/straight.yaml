@@ -1,0 +1,8 @@
+name: straight
+rate_hz: 50
+settle_s: 3.0
+tail_s: 2.0
+segments:
+  - {label: parked, duration: 1.0}
+  - {label: straight, distance: 3.0, v: 0.15}     # 20 s
+  - {label: parked, duration: 1.0}

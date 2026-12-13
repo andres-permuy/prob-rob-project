@@ -1,0 +1,11 @@
+name: stop_and_go
+rate_hz: 50
+settle_s: 3.0
+tail_s: 2.0
+segments:
+  - {label: parked, duration: 1.0}
+  - repeat: 6
+    segments:
+      - {label: go, duration: 3.0, v: 0.22, w: 0.2}
+      - {label: stop, duration: 1.5}
+  - {label: parked, duration: 1.0}

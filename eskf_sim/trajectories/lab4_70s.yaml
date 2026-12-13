@@ -1,0 +1,14 @@
+# Exact pattern of prob-rob-lab submission/lab4_Odometry/assignment7/drive_pattern.py
+name: lab4_70s
+rate_hz: 50
+settle_s: 3.0
+tail_s: 2.0
+segments:
+  - {label: parked, duration: 5.0}
+  - {label: straight, duration: 10.0, v: 0.15}
+  - {label: arc_left, duration: 10.0, v: 0.15, w: 0.4}
+  - {label: straight, duration: 10.0, v: 0.15}
+  - {label: arc_right, duration: 10.0, v: 0.15, w: -0.4}
+  - {label: spin, duration: 6.0, w: 0.5}
+  - {label: straight, duration: 10.0, v: 0.15}
+  - {label: parked, duration: 10.0}

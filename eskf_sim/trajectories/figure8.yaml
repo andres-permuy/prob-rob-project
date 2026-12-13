@@ -1,0 +1,9 @@
+name: figure8
+rate_hz: 50
+settle_s: 3.0
+tail_s: 2.0
+segments:
+  - {label: parked, duration: 1.0}
+  - {label: lobe_ccw, turn_deg: 360, v: 0.15, w: 0.5}    # 12.57 s, radius 0.3 m
+  - {label: lobe_cw, turn_deg: -360, v: 0.15, w: 0.5}
+  - {label: parked, duration: 1.0}

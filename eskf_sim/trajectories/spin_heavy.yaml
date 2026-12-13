@@ -1,0 +1,13 @@
+name: spin_heavy
+rate_hz: 50
+settle_s: 3.0
+tail_s: 2.0
+segments:
+  - {label: parked, duration: 1.0}
+  - repeat: 3
+    segments:
+      - {label: spin_ccw, turn_deg: 360, w: 1.0}
+      - {label: straight, duration: 4.0, v: 0.15}
+      - {label: spin_cw, turn_deg: -360, w: 1.0}
+      - {label: straight, duration: 4.0, v: 0.15}
+  - {label: parked, duration: 1.0}

@@ -15,4 +15,6 @@ The list below is updated as files are added.
 |---|---|
 | `eskf_sim/eskf_sim/sdf_patch.py` | prob-rob-lab `prob_rob_labs/launch/spawn_turtlebot3_noisy_launch.py` (SDF noise / WheelSlip patching) |
 | `eskf_odom/eskf_odom/core/process_models.py`, `measurement_models.py` | prob-rob-lab `prob_rob_labs/src/lab4_odom/ekf_odom.py` (Lab 4 angular lag model, Σ_u, encoder measurement matrix) |
+| `eskf_sim/eskf_sim/cmd_vel_noise_injector.py`, `command_noise.py` | prob-rob-lab `prob_rob_labs/src/cmd_vel_noise_injector/cmd_vel_noise_injector.py` (seeded; symmetric clip; no jitter when parked) |
+| `eskf_sim/eskf_sim/trajectory.py`, `trajectory_player.py`, `trajectories/lab4_70s.yaml` | prob-rob-lab `submission/lab4_Odometry/assignment7/drive_pattern.py` (sim-time segment table) |
 | `eskf_sim/scripts/phase0/phase0_probe.py` | prob-rob-lab `submission/lab4_Odometry/assignment7/drive_pattern.py` (sim-time segment driver) |

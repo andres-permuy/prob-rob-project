@@ -308,6 +308,13 @@ Where these conflict with §4–§6b, these win.
 2. **Physics engine:** DART only (Bullet-featherstone breaks turning). The slip grid is widened to about `[0, 0.12, 0.25, 0.5, 1.0]`, confirmed in the pilot.
 3. **Sim speed:** trials run at RTF 3, with 3–4 in parallel. At RTF ≥ 10, messages are dropped and command timing is distorted.
 4. **Ground truth:** OdometryPublisher at 100 Hz with zero latency. Evaluate on its **pose only**; its twist reads 2.2% low on arcs.
+7. **M3 trial pipeline, verified.**
+   - **Recording:** bags use the `zstd_fast` mcap preset: 4.6 MB per 50 s trial, indexed. (`fastwrite` gave 16 MB with no index.)
+   - **Speed:** a `square_1m` trial at RTF 3 takes about 20 s wall time and exits cleanly with no leftover `gz` processes.
+   - **Validation:** every rate is within 0.1% of nominal.
+   - **Reproducibility:** the same seed gives an identical `cmd_vel_noisy` sequence.
+   - **Parked phase:** the player's `settle_s` (3 s, parked, before `start`) is the window for the optional IMU calibration.
+   - **No jitter while parked:** the cmd noise injector adds no noise to an exact zero command.
 6. **Finding from M2: IMU-only is limited by linearization.** On synthetic data drawn from the filter's own model, every config is consistent. The exception is `imu_cv` with a `b_a` prior of 0.1: its ANEES grows from 4.5 to 27 over 2–4 s.
    - **Cause:** the velocity error grows, and the second-order δv·δθ terms that any EKF/ESKF ignores become as large as the linear ones.
    - **Check:** with a prior of 0.01 it is consistent through 4 s.
