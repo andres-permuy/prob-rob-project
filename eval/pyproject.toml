@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eskf-eval"
+version = "0.1.0"
+description = "Evaluation, statistics and figures for the ESKF sensor-configuration study (no ROS required)"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy",
+  "scipy",
+  "pandas",
+  "pyarrow",
+  "matplotlib",
+  "pyyaml",
+  "jinja2",              # pandas Styler.to_latex
+  "mcap",
+  "mcap-ros2-support",   # decodes ROS 2 messages from mcap without a ROS install
+  "zstandard",
+  "lz4",
+  # also needs eskf_odom (contracts): pip install -e ../eskf_odom
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+# Added in M4/M6:
+# eskf-build-tables = "eskf_eval.build_tables:main"
+# eskf-report-figs  = "eskf_eval.make_report_figs:main"
+
+[tool.setuptools.packages.find]
+include = ["eskf_eval*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

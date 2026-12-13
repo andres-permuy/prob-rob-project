@@ -1,0 +1,39 @@
+from glob import glob
+import os
+
+from setuptools import find_packages, setup
+
+package_name = 'eskf_sim'
+
+
+def share(subdir, pattern):
+    return (os.path.join('share', package_name, subdir), glob(os.path.join(subdir, pattern)))
+
+
+setup(
+    name=package_name,
+    version='0.1.0',
+    packages=find_packages(exclude=['test']),
+    data_files=[
+        ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
+        ('share/' + package_name, ['package.xml']),
+        share('launch', '*_launch.py'),
+        share('worlds', '*.sdf'),
+        share('config', '*.yaml'),
+        share('trajectories', '*.yaml'),
+        share('sweeps', '*.yaml'),
+    ],
+    install_requires=['setuptools'],
+    zip_safe=True,
+    maintainer='Howard Wang',
+    maintainer_email='hw3214@columbia.edu',
+    description='Simulation and experiment automation for the ESKF study',
+    license='MIT',
+    tests_require=['pytest'],
+    entry_points={
+        'console_scripts': [
+            # Added in M3/M5: trajectory_player, cmd_vel_noise_injector,
+            # encoder_noise_injector, gt_relay, run_sweep, validate_bag
+        ],
+    },
+)
