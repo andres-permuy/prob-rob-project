@@ -300,6 +300,16 @@ Where these conflict with the sections above, these win.
 - JointStatePublisher: no rate set, so it publishes every physics step (500 Hz at 2 ms).
 - Gazebo Harmonic 8.15 includes the odometry-publisher, wheel-slip, IMU and joint-state-publisher systems.
 
+## 6c. Phase 0 corrections (rev 2, from M1; details in [phase0_findings.md](phase0_findings.md))
+
+Where these conflict with §4–§6b, these win.
+
+1. **CMD model, linear part.** Use an acceleration-limited tracker, `v' = v + clip(G_v·u_v − v, ±a_max·dt)`, with `a_max = 1.0` m/s² and `G_v = 1.0`. `a` follows the ramp. The angular part keeps the Lab 4 lag (G_ω = 1.0085, τ_ω = 0.0212 s). The Lab 4 linear lag was 5× too fast for DiffDrive. Decided with the user on 2026-12-12.
+2. **Physics engine:** DART only (Bullet-featherstone breaks turning). The slip grid is widened to about `[0, 0.12, 0.25, 0.5, 1.0]`, confirmed in the pilot.
+3. **Sim speed:** trials run at RTF 3, with 3–4 in parallel. At RTF ≥ 10, messages are dropped and command timing is distorted.
+4. **Ground truth:** OdometryPublisher at 100 Hz with zero latency. Evaluate on its **pose only**; its twist reads 2.2% low on arcs.
+5. **IMU:** at rest, accel x has a +0.055 m/s² tilt bias, which `b_a` must absorb. There is no lever arm. The real accel noise (0.034 m/s² in x) is larger than the SDF value, so the floor stays at 0.05 m/s².
+
 ## 7. Phase 0: check before writing the sweep code
 
 These came up in planning as unverified. Each could invalidate later work, so check them first in the distrobox:

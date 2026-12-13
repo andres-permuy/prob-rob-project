@@ -13,4 +13,5 @@ The list below is updated as files are added.
 
 | File in this repo | Derived from |
 |---|---|
-| _(none yet)_ | |
+| `eskf_sim/eskf_sim/sdf_patch.py` | prob-rob-lab `prob_rob_labs/launch/spawn_turtlebot3_noisy_launch.py` (SDF noise / WheelSlip patching) |
+| `eskf_sim/scripts/phase0/phase0_probe.py` | prob-rob-lab `submission/lab4_Odometry/assignment7/drive_pattern.py` (sim-time segment driver) |

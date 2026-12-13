@@ -1,0 +1,183 @@
+{
+  "segments": {
+    "settle": [
+      3.84,
+      6.84
+    ],
+    "step_v": [
+      6.84,
+      10.84
+    ],
+    "stop1": [
+      10.84,
+      13.84
+    ],
+    "spin": [
+      13.84,
+      23.84
+    ],
+    "stop2": [
+      23.84,
+      25.84
+    ],
+    "arc": [
+      25.84,
+      35.84
+    ],
+    "stop3": [
+      35.84,
+      37.84
+    ]
+  },
+  "stamp_gaps_max_s": {
+    "imu": 0.06000000000000005,
+    "js": 0.053999999999999826,
+    "odom": 0.020000000000003126,
+    "gt": 0.03999999999999959
+  },
+  "nonmonotonic": {
+    "imu": 0,
+    "js": 0,
+    "odom": 0,
+    "gt": 0
+  },
+  "recv_minus_stamp_median_s": {
+    "imu": 0.0,
+    "js": 0.0,
+    "odom": 0.0,
+    "gt": 0.0
+  },
+  "rates_hz": {
+    "imu": 199.5830396993188,
+    "js": 498.64944216089253,
+    "odom": 49.99999999999999,
+    "gt": 99.88252569750368
+  },
+  "stamps_in_sim_time": {
+    "imu": true,
+    "js": true,
+    "odom": true,
+    "gt": true
+  },
+  "achieved_rtf": 1.0000024988885996,
+  "gt_frames": [
+    "world",
+    "base_footprint"
+  ],
+  "imu_frame": "waffle_pi/imu_link/tb3_imu",
+  "imu_rest": {
+    "accel_mean_xyz": [
+      0.0564,
+      -0.0003,
+      9.7999
+    ],
+    "accel_std_xyz": [
+      0.01694,
+      0.01667,
+      0.01739
+    ],
+    "gyro_mean_xyz": [
+      -9e-06,
+      8e-06,
+      6e-06
+    ],
+    "gyro_std_z": 0.0002024803592155406,
+    "orientation_quat_mean": [
+      0.0,
+      -0.0028,
+      -0.0,
+      1.0
+    ],
+    "msg_gyro_cov_zz": 3.999999975690116e-08
+  },
+  "gt_rest": {
+    "xyz": [
+      -0.0002,
+      0.0,
+      0.01
+    ],
+    "yaw_roll_pitch": [
+      -0.0,
+      0.0,
+      -0.00569
+    ]
+  },
+  "odom_rest": {
+    "xy": [
+      -0.0,
+      0.0
+    ],
+    "yaw": -0.0
+  },
+  "step_v": {
+    "cmd": 0.2,
+    "gt_steady_v": 0.1994428992140883,
+    "gain_gt": 0.9972144960704415,
+    "gt_rise": {
+      "t10": 0.038000000000000256,
+      "t63": 0.14800000000000058,
+      "t90": 0.1980000000000004
+    },
+    "odom_rise": {
+      "t10": 0.04800000000000004,
+      "t63": 0.14800000000000058,
+      "t90": 0.20800000000000018
+    },
+    "enc_rise": {
+      "t10": 0.02400000000000002,
+      "t63": 0.1299999999999999,
+      "t90": 0.18400000000000016
+    },
+    "lab4_lag_model_t90": 0.0367,
+    "accel_limited_t90": 0.18000000000000002,
+    "imu_accel_x_mean_first_0.25s": 0.05552622602124603,
+    "imu_accel_x_peak": 0.08702215156917045,
+    "gt_peak_dvdt": 1.0000537988415366
+  },
+  "spin": {
+    "gt_w_rise": {
+      "t10": null,
+      "t63": null,
+      "t90": null
+    },
+    "gt_peak_dwdt": NaN,
+    "lab4_lag_model_w_t90": 0.0212,
+    "implied_lever_arm_x_tilt_corrected_m": NaN,
+    "gt_xy_excursion_max_m": 0.639834694750041,
+    "gt_xy_radius_mean_m": 0.31894902167046585,
+    "gt_w_mean": NaN,
+    "gyro_z_mean": 1.1744318806961675e-05,
+    "gyro_over_gt": NaN,
+    "imu_accel_xy_mean": [
+      0.05616,
+      0.00036
+    ],
+    "imu_accel_xy_std": [
+      0.01696,
+      0.01724
+    ],
+    "implied_lever_arm_x_m": NaN,
+    "enc_w_mean": 1.0001807096162325,
+    "enc_w_over_gt": NaN
+  },
+  "arc": {
+    "gt_disp_xy_yaw": [
+      1.2611,
+      -0.0192,
+      -0.0305
+    ],
+    "odom_disp_xy_yaw": [
+      -0.4034,
+      0.2888,
+      -1.2916
+    ],
+    "odom_minus_gt_pos_m": 1.6927455696175213,
+    "odom_minus_gt_yaw_rad": -1.2611211086462801,
+    "gt_v_mean": 0.12792687863168956,
+    "gt_w_mean": NaN,
+    "enc_v_mean": 0.199983549239556,
+    "enc_w_mean": 0.5001700958219832,
+    "gt_lateral_v_mean": 8.783253663039408e-07,
+    "gt_max_abs_roll_pitch": 0.005688903831421733
+  }
+}
