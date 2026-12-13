@@ -17,8 +17,14 @@ common:
     std_omega: 0.01            # rad/s
     std_a: 0.1                 # m/s^2
     std_bg: 0.005              # rad/s     (initial)
-    std_ba: 0.1                # m/s^2     (initial; covers ~0.5 deg tilt leakage)
-    gyro_bias_calibration: false   # optional; applied identically to every gyro config
+    std_ba: 0.1                # m/s^2     (initial; covers the +0.055 m/s^2 resting tilt bias)
+    # Static calibration from the parked pre-start window, applied identically to every config
+    # using that sensor. Decided in M5 (M2 showed imu_cv turns overconfident with std_ba 0.1 -
+    # EKF linearization once velocity error grows; consistent with std_ba <= 0.01).
+    gyro_bias_calibration: false
+    accel_bias_calibration: false
+    std_bg_calibrated: 5.0e-4  # rad/s
+    std_ba_calibrated: 0.01    # m/s^2
 
   noise:
     # Measurement noise used by the filter R. Offline injection makes the total
@@ -43,6 +49,8 @@ common:
       # linear: acceleration-limited tracker v' = v + clip(G_v*u_v - v, +-a_max*dt)
       G_v: 1.0                 # measured gain 1.000 (Lab 4: 0.9965)
       a_max: 1.0               # m/s^2, DiffDrive max_linear_acceleration (verified)
+      tau_v_track: 0.02        # s, 90 % time of the small-error tracking lag (one cmd period)
+      q_a: 0.0                 # a is slaved to v in this model; optional extra noise
       # angular: Lab 4 first-order lag (matches Phase 0: t90 = 0.04 s incl. one cmd period)
       G_w: 1.0085
       tau_w: 0.0212            # s

@@ -94,7 +94,7 @@ Agree on these before anyone writes code. They let the three of you work in para
 `/imu` (~200 Hz), `/joint_states` (raw, ~500 Hz), `/cmd_vel` (the intended command; the filter uses this one), `/cmd_vel_noisy`, `/odom`, `/tb3/ground_truth/odom`, `/tb3/ground_truth/pose`, `/clock`, `/tf_static`, `/trajectory/status`.
 
 ### 3.3 Estimator output: `est_<cfg>.parquet`
-Columns: `t, x, y, theta, v, omega, a, b_g, b_a, Pxx, Pxy, Pxt, Pyy, Pyt, Ptt, nis, update_type`.
+Columns: `t, x, y, theta, v, omega, a, b_g, b_a, Pxx, Pxy, Pxt, Pyy, Pyt, Ptt, nis, nis_dof, update_type`. `update_type` is one of `predict`, `encoders` or `imu`. The enabled IMU channels are fused as one stacked update.
 - `t` is sim-time seconds.
 - **Covariance convention:** the error state uses **additive world-frame** δp and additive δθ. The 3×3 `[x, y, θ]` block can therefore go straight into NEES, with no rotation.
 - `odom.parquet` has the same columns with P set to NaN.
@@ -308,6 +308,10 @@ Where these conflict with §4–§6b, these win.
 2. **Physics engine:** DART only (Bullet-featherstone breaks turning). The slip grid is widened to about `[0, 0.12, 0.25, 0.5, 1.0]`, confirmed in the pilot.
 3. **Sim speed:** trials run at RTF 3, with 3–4 in parallel. At RTF ≥ 10, messages are dropped and command timing is distorted.
 4. **Ground truth:** OdometryPublisher at 100 Hz with zero latency. Evaluate on its **pose only**; its twist reads 2.2% low on arcs.
+6. **Finding from M2: IMU-only is limited by linearization.** On synthetic data drawn from the filter's own model, every config is consistent. The exception is `imu_cv` with a `b_a` prior of 0.1: its ANEES grows from 4.5 to 27 over 2–4 s.
+   - **Cause:** the velocity error grows, and the second-order δv·δθ terms that any EKF/ESKF ignores become as large as the linear ones.
+   - **Check:** with a prior of 0.01 it is consistent through 4 s.
+   - **Response:** optional static IMU calibration (`init.{gyro,accel}_bias_calibration`) from the parked window before the start event, applied identically to every IMU config. It is off by default; **decide in M5**. Report the effect either way.
 5. **IMU:** at rest, accel x has a +0.055 m/s² tilt bias, which `b_a` must absorb. There is no lever arm. The real accel noise (0.034 m/s² in x) is larger than the SDF value, so the floor stays at 0.05 m/s².
 
 ## 7. Phase 0: check before writing the sweep code

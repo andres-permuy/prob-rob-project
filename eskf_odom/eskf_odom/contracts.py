@@ -52,9 +52,10 @@ EST_COLUMNS: tuple[str, ...] = (
     'v', 'omega', 'a', 'b_g', 'b_a',       # velocity states and IMU biases
     *POSE_COV_COLUMNS,                     # [x, y, theta] block, additive world-frame error state
     'nis',                                 # NIS of the update that produced the row (NaN after predict-only)
-    'update_type',                         # 'predict' | 'encoders' | 'gyro' | 'accel'
+    'nis_dof',                             # measurement dimension of that update (0 after predict-only)
+    'update_type',                         # 'predict' | 'encoders' | 'imu'
 )
-UPDATE_TYPES: tuple[str, ...] = ('predict', 'encoders', 'gyro', 'accel')
+UPDATE_TYPES: tuple[str, ...] = ('predict', 'encoders', 'imu')
 
 
 def pose_cov_to_columns(P3: np.ndarray) -> dict[str, float]:
