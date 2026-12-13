@@ -52,7 +52,7 @@ python eval/scripts/lever_arm.py ~/eskf_runs/tuning ~/eskf_runs/main
 python -m eskf_eval.sweep_report ~/eskf_runs/main --out docs/results/main
 ```
 
-Recorded runs live outside git (`~/eskf_runs/`, about 1.3 GB for main). The report figures, tables and a gzipped metric table are committed under `docs/results/main/`.
+Recorded runs live outside git (`~/eskf_runs/`; main is about 18 GB, roughly 75 MB per trial including its replayed estimates). The report figures, tables and a gzipped metric table are committed under `docs/results/main/`.
 
 ## Open tasks (pick one up)
 
