@@ -27,10 +27,12 @@ def test_all_six_configs_load(cfgs):
 
 def test_overrides_and_bad_keys():
     cfg = load_runner_configs(overrides=['common.noise.enc_std=0.05'], ids=['enc_cv'])['enc_cv']
-    assert EskfRunner(cfg).stds['encoders'] == pytest.approx(math.hypot(0.05, 0.022))
+    extra = float(cfg.noise['enc_std_extra'])
+    assert EskfRunner(cfg).stds['encoders'] == pytest.approx(math.hypot(0.05, extra))
     cfg = load_runner_configs(overrides={'common.noise.imu_noise_scale': 4.0}, ids=['imu_cv'])['imu_cv']
-    stds = EskfRunner(cfg).stds
-    assert stds['gyro'] == pytest.approx(8e-4) and stds['accel'] == pytest.approx(math.hypot(0.068, 0.047))
+    stds, n = EskfRunner(cfg).stds, cfg.noise
+    assert stds['gyro'] == pytest.approx(math.hypot(4 * 2e-4, float(n['gyro_std_extra'])))
+    assert stds['accel'] == pytest.approx(math.hypot(4 * 0.017, float(n['accel_std_extra'])))
     with pytest.raises(KeyError):
         load_runner_configs(overrides=['common.noise.typo=1'])
 
@@ -69,7 +71,7 @@ def test_static_imu_calibration():
     assert r.calibration == {'n_gyro': 400, 'n_accel': 400}
     assert r.filter.x[BG] == pytest.approx(0.002, abs=1e-4)
     assert r.filter.x[7] == pytest.approx(0.055, abs=5e-3)
-    assert r.filter.P[BG, BG] == pytest.approx(5e-4 ** 2)
+    assert r.filter.P[BG, BG] == pytest.approx(float(cfgs_cal['imu_cv'].init['std_bg_calibrated']) ** 2)
     e = EskfRunner(cfgs_cal['enc_cv'])                     # no IMU -> calibration not applied
     e.on_imu(0.0, 0.002, 0.055)
     e.start(1.0)
@@ -105,8 +107,16 @@ def test_straight_line_noise_free(cfgs):
     assert abs(x_est[PY]) < 1e-9 and abs(x_est[TH]) < 1e-9
 
 
-def test_gyro_bias_observability(cfgs):
-    """Parked robot with a 0.003 rad/s gyro bias: only configs that pin omega can see b_g."""
+def test_gyro_bias_observability():
+    """Parked robot with a 0.003 rad/s gyro bias: only configs that pin omega can see b_g.
+
+    Structural test: noise pinned to precise sensors / small q so 10 s is enough to separate
+    b_g; it must not depend on the frozen (measured) noise values."""
+    ov = {'common.noise.enc_std_extra': 0.022, 'common.noise.gyro_std_extra': 0.0,
+          'common.process.cv.q_omega': 0.01, 'common.process.cmd.q_omega': 1e-3,
+          'common.init.gyro_bias_calibration': False}
+    cfgs = load_runner_configs(overrides=ov, ids=['imu_cv', 'encimu_cv', 'imu_cmd'])
+
     def p_bg_ratio(cid, cmd_zero=True):
         cfg = cfgs[cid]
         x_true0 = np.zeros(N)

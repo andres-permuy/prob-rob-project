@@ -19,4 +19,8 @@ offline_grid:                  # nominal + one step up in each sensor noise
   - {enc_std: 0.0, imu_noise_scale: 4.0}
 replay_variants:
   nocal: [common.init.gyro_bias_calibration=false, common.init.accel_bias_calibration=false]
+  # consistency-tuned alternative (plan §6c.10): Q tuned for NEES/NIS on the tuning sweep,
+  # R and bias walks as measured. Reported next to the measured (primary) set.
+  constuned: [common.process.cv.q_omega=3.63e4, common.process.cv.q_a=4.2,
+              common.process.cmd.q_v=3.59e-3, common.process.cmd.q_omega=6.35e4]
 execution: {parallel: 3, retries: 1, domain_base: 40}

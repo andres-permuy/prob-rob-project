@@ -8,14 +8,14 @@ This project compares how well a 2D **error-state Kalman filter (ESKF)** estimat
 
 Each configuration is scored against Gazebo ground truth, using repeated runs of fixed trajectories, while sweeping sensor noise and wheel slip.
 
-This repo holds several ROS 2 packages, not just one. See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the design and milestones.
+This repo holds several ROS 2 packages, not just one. See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the design and milestones, [docs/STATUS.md](docs/STATUS.md) for where we are, and **[docs/RESULTS.md](docs/RESULTS.md) for the main results**.
 
 | Path | Contents |
 |---|---|
 | [`eskf_odom/`](eskf_odom/) | ESKF estimator (ament_python). `eskf_odom.core` and `eskf_odom.contracts` don't need ROS. |
 | [`eskf_sim/`](eskf_sim/) | Gazebo trial launch, trajectory player, noise injectors, sweep runner (ament_python) |
 | [`eval/`](eval/) | Metrics, statistics and report figures. A plain pip package with no ROS dependency. |
-| [`docs/`](docs/) | Plan and Phase 0 findings |
+| [`docs/`](docs/) | Plan, Phase 0 findings, status, results (figures in `docs/results/main/`) |
 
 ## Environment
 Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, `TURTLEBOT3_MODEL=waffle_pi`. A WSL2 Ubuntu 24.04 install works too.

@@ -1,8 +1,12 @@
 # ESKF configurations (plan §4, §6b). Config ids must match eskf_odom/contracts.py.
 #
 # Values marked (verified) were read from the installed turtlebot3_waffle_pi model.sdf
-# (turtlebot3_gazebo, ROS 2 Jazzy). Values marked (initial) are starting points, tuned in M5
-# on a separate tuning bag and then frozen before the main sweep.
+# (turtlebot3_gazebo, ROS 2 Jazzy). Values marked (measured M5) are FROZEN: each was measured
+# against ground truth on the tuning sweep only (seeds 9000+, never reported), see plan §6c.10:
+#   R      = residual std of each sensor while moving (eval/scripts/measure_noise.py)
+#   Q      = one-step model-vs-truth mismatch at the 20 ms encoder interval, Var(e)/tau
+#   biases = Gazebo IMU biases are constant -> tiny random walks
+# The consistency-tuned alternative is replayed as the 'constuned' variant (sweeps/*.yaml).
 
 common:
   robot:
@@ -25,41 +29,46 @@ common:
     gyro_bias_calibration: true
     accel_bias_calibration: true
     calibration_window_s: 2.0  # last 2 s of the 3 s parked settle (skips the spawn transient)
-    std_bg_calibrated: 5.0e-4  # rad/s
+    # (measured M5) a 2 s mean of 400 gyro samples (std 2e-4) pins the bias to 2e-4/sqrt(400)
+    # = 1e-5; 2e-5 keeps a 2x margin. The earlier guess 5e-4 let b_g absorb model/encoder
+    # disagreement: 0.5-1.6 deg heading error on the tuning sweep, 0.05-0.13 deg with 2e-5.
+    std_bg_calibrated: 2.0e-5  # rad/s
     std_ba_calibrated: 0.01    # m/s^2
 
   noise:
     # Filter R std per channel = hypot(sensor noise, extra) (runner.measurement_stds).
     # Sensor noise follows the offline injection (IMU: scale * gz std; encoders: enc_std), so
-    # R tracks every swept level (fairness rule); *_extra is the tuned unmodelled part.
+    # R tracks every swept level (fairness rule); *_extra is the measured unmodelled part.
     imu_noise_scale: 1.0
-    gyro_std_gz: 2.0e-4        # rad/s (verified, Gazebo IMU noise)
+    gyro_std_gz: 2.0e-4        # rad/s (verified, Gazebo IMU noise SDF value)
     accel_std_gz: 1.7e-2       # m/s^2 (verified)
-    gyro_std_extra: 0.0        # rad/s   (initial)
-    accel_std_extra: 4.7e-2    # m/s^2   (initial; total 0.05 at scale 1: tilt/vibration)
+    gyro_std_extra: 2.6e-3     # rad/s   (measured M5: gyro z - true yaw rate while moving; white, mean ~1e-5)
+    accel_std_extra: 1.2       # m/s^2   (measured M5: accel x - true accel; contact vibration, white)
     enc_std: 0.0               # rad/s, injected encoder velocity noise (offline grid)
-    enc_std_extra: 0.022       # rad/s   (initial; 4096-tick quantization at 50 Hz, 0.077/sqrt(12))
+    enc_std_extra: 0.185       # rad/s   (measured M5: wheel speed - true wheel speed, RMS of 0.174 std + 0.064 slip bias)
     use_msg_covariance: false  # bridge does fill it (gyro zz = 4e-8 = SDF value); YAML values used for sweep control
-    bg_random_walk: 1.0e-5     # rad/s/sqrt(s)   (initial)
-    ba_random_walk: 1.0e-3     # m/s^2/sqrt(s)   (initial)
+    bg_random_walk: 1.0e-5     # rad/s/sqrt(s)   (Gazebo gyro bias is constant; measured mean residual ~1e-5)
+    ba_random_walk: 1.0e-3     # m/s^2/sqrt(s)   (covers tilt changes under acceleration)
 
   process:
     cv:                        # constant turn-rate / constant acceleration random walk
-      q_omega: 2.0             # rad^2/s^3   (initial)
-      q_a: 2.0                 # m^2/s^5     (initial)
+      q_omega: 0.016           # rad^2/s^3   (measured M5: Var(w(t+tau)-w(t))/tau, tau 0.1 s, upper end)
+      q_a: 1.0                 # m^2/s^5     (measured M5: same for a, tau 0.02-0.1 s)
       q_v: 0.0                 # optional extra velocity noise
     cmd:                       # /cmd_vel-driven model (Lab 4, corrected in M1, docs/phase0_findings.md #7)
       # linear: acceleration-limited tracker v' = v + clip(G_v*u_v - v, +-a_max*dt)
-      G_v: 1.0                 # measured gain 1.000 (Lab 4: 0.9965)
+      G_v: 0.982               # (measured M5) steady-state true/commanded speed on the tuning sweep at
+                               # nominal slip (Lab 4: 0.9965; Phase 0 step test: 1.000)
       a_max: 1.0               # m/s^2, DiffDrive max_linear_acceleration (verified)
       tau_v_track: 0.02        # s, 90 % time of the small-error tracking lag (one cmd period)
       q_a: 0.0                 # a is slaved to v in this model; optional extra noise
       # angular: Lab 4 first-order lag (matches Phase 0: t90 = 0.04 s incl. one cmd period)
-      G_w: 1.0085
+      G_w: 0.997               # (measured M5) steady-state true/commanded turn rate, tuning sweep,
+                               # nominal slip (Lab 4: 1.0085 -> +1.2 % turn-rate bias, ~2 deg drift)
       tau_w: 0.0212            # s
       sigma_u: [0.004449, 0.004392]   # Lab 4 zero-command std (v, w)
-      q_v: 1.0e-4              # model-mismatch noise (initial; Lab 4 had none -> overconfident)
-      q_omega: 1.0e-3          # (initial)
+      q_v: 1.9e-3              # m^2/s^3     (measured M5: CMD model from true state, 20 ms ahead, vs truth)
+      q_omega: 2.8e-2          # rad^2/s^3   (measured M5: same, for omega)
       cmd_timeout: 1.0         # s, sim time; u = 0 afterwards
 
   timing:

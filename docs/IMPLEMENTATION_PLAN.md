@@ -333,6 +333,42 @@ Where these conflict with §4–§6b, these win.
    - **Tuning is shared by component.** Each sensor's R is tuned once and used by every config that has that sensor. Each process model's Q is tuned once per model (CV or CMD) and shared across sensor sets.
    - **Tuning data is separate.** Tuning uses dedicated runs whose seeds are never reused in the reported results.
    - **Static IMU calibration is on** for all IMU configs, using the 3 s parked window. The nominal set is also replayed with it off, as an ablation.
+10. **M5 noise values: measured, not tuned.** Decided 2026-12-12; the user delegated the call. Evidence is in `~/eskf_runs/tuning/tuning_*.yaml` and `eval/scripts/measure_noise.py`.
+   - **Why consistency-only tuning fails here.** Minimising NEES and NIS has a degenerate optimum: make the model carry no information, and the error bars become honest but useless. Each successive search ran into it:
+     - the gyro-bias walk went to 0.135 rad/s/√s, so the gyro no longer constrains heading;
+     - the CMD `q_ω` went to 2270, discarding the command turn rate;
+     - the CMD `q_v` went to 227, discarding the command speed; imu_cmd ATE then rose from 0.034 to 0.061 m;
+     - the CV `q_ω` went to 2.3e5, against a measured 0.016, so it covers slip heading drift rather than turn-rate change.
+     
+     Adding an accuracy term (weight 1) did not change that path.
+   - **Primary set, all measured against ground truth on the tuning sweep only** (moving window, tuning seeds only):
+     - **R** = residual std while moving:
+       - gyro 0.0026 rad/s (white, mean about 1e-5);
+       - accel 1.2 m/s² (contact vibration, white);
+       - encoders 0.185 rad/s (0.174 std plus a +0.064 slip bias, correlated over 20 ms to 0.3 s).
+     - **Q** = one-step model-vs-truth mismatch, Var(e)/τ at the 20 ms encoder interval:
+       - CV: `q_ω` 0.016, `q_a` 1.0;
+       - CMD: `q_v` 0.0019, `q_ω` 0.028.
+     - **Bias walks:** 1e-5 for the gyro (Gazebo's bias is constant), 1e-3 for the accelerometer.
+   - **Result on the tuning sweep:**
+     - NIS/dof is 1.2–1.9 for every sensor, so the sensor models are right.
+     - Pose ANEES is 37–221, so pose is overconfident. This is the signature of time-correlated, unobservable error: wheel slip drifts heading and distance, and no white-noise R or Q represents it. That is a reportable finding (plan §10), not a tuning failure.
+   - **Two more measured values, both found in the pilot.** On the tuning sweep together they cut CMD ATE by 18–44 % and heading error by 2–3×; encimu_cmd becomes the most accurate config.
+     - **Calibrated gyro-bias std:** 2e-5 rad/s, from 2e-4/√400 = 1e-5 with a 2× margin. The earlier guess, 5e-4, let `b_g` absorb model–sensor disagreement and cost 0.5–1.6° of heading. With 2e-5, encimu_cv heading RMSE drops from 0.45° to 0.05°.
+     - **CMD gains** from steady-state least squares on the tuning sweep: `G_v` 0.982 and `G_ω` 0.997. The robot really is 1.8 % slower than commanded: its effective rolling radius is smaller, which matches the +0.064 rad/s encoder bias. The Lab 4 `G_ω` of 1.0085 over-predicted the turn rate by 1.2 %, which is about 2° of drift per run.
+     - The encoder model keeps the nominal wheel radius as designed, so rolling-radius and slip effects stay in the study.
+   - **Secondary set, `constuned`, replayed on every trial:** Q tuned for consistency on the final model (fitted gains, calibrated-bias std 2e-5), with the same R and bias walks.
+     - **Values:** `cv.q_ω` 3.63e4, `cv.q_a` 4.2, `cmd.q_v` 3.59e-3 (close to the measured 1.9e-3), `cmd.q_ω` 6.35e4.
+     - **On the tuning sweep:** ANEES is 2.9–6.7 for every config, with ATE equal or better (encimu_cmd 0.018 m against 0.019 m). But the turn-rate q is still degenerate: a large `q_ω` lets the encoders' slip-biased ω through, and encimu heading worsens from 0.05° to 0.35°.
+     - **Reporting:** the report shows both sets, as §10 anticipated ("report both the honest and the tuned settings").
+11. **M6 main sweep and a reference-point finding** (2026-12-12; results in `docs/RESULTS.md`).
+   - **Sweep:** 240 trials (`main.yaml` + `main_nominal_extra.yaml`), 0 failed, 0 stuck. The 105 pilot trials were reused as seeds 1000–1004, since they have the same parameter hashes. Their pilot-era offline grids (`enc0.05_imu1`, `enc0_imu4`) were deleted before scoring.
+   - **Two figures were added beyond the plan:** S8 (command noise) and S9 (lever arm).
+   - **Lever arm:** the IMU-aided filters' position error oscillates with heading in every trial. A constant body-frame offset between the ground-truth frame and the robot's effective turning point explains it; Phase 0 #4 saw the same as a 0.9 cm spin circle.
+     - `eval/scripts/lever_arm.py` calibrates one d on the tuning sweep only: d = (−0.25, −1.11) cm. It applies that d to every main trial and config, as an evaluation-only change of reference point.
+     - Effect: encimu_cmd nominal ATE drops from 1.93 to 0.78 cm and ANEES from 91 to 17. Encoder-only and `/odom` do not improve, because heading drift dominates their error.
+     - The SDF wheel geometry is symmetric, so the cause is a contact or caster effect, not a frame definition.
+     - Primary metrics stay at `base_footprint`, as pre-registered. The lever-removed metrics are a sensitivity analysis, pending a team decision.
 
 ## 7. Phase 0: check before writing the sweep code
 

@@ -30,6 +30,7 @@ def collect_sweep(sweep_dir: str | Path, write: bool = True) -> pd.DataFrame:
             df.insert(0, 'trial', trial_dir.name)
             for k, v in (meta.get('params') or {}).items():
                 df[k] = v
+            df['nominal_path_m'] = meta.get('trajectory_path_length_m')
             frames.append(df)
     out = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     if write and not out.empty:

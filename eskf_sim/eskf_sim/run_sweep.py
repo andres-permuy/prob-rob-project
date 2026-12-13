@@ -159,7 +159,7 @@ def post_trial(trial_dir: Path, sweep: Sweep) -> dict:
 
 
 def run_one(spec: TrialSpec, sweep: Sweep, workers: queue.Queue, total_s: float,
-            post: bool, force_post: bool) -> dict:
+            post: bool, force_post: bool, post_pool=None) -> dict:
     sweep_dir = sweep.sweep_dir
     trial_dir = sweep_dir / spec.name
     rec = {'trial': spec.name, 'trajectory': spec.trajectory, 'seed': spec.seed,
@@ -198,7 +198,10 @@ def run_one(spec: TrialSpec, sweep: Sweep, workers: queue.Queue, total_s: float,
             for g in _grid_ids(sweep))
         if need:
             try:
-                rec['post'] = post_trial(trial_dir, sweep)
+                if post_pool is not None:   # CPU-bound: run in a worker process, not this thread
+                    rec['post'] = post_pool.submit(post_trial, trial_dir, sweep).result()
+                else:
+                    rec['post'] = post_trial(trial_dir, sweep)
             except Exception:
                 rec['status'] = 'post_failed'
                 rec['error'] = traceback.format_exc(limit=3)
@@ -233,6 +236,8 @@ def main(argv=None) -> None:
     ap.add_argument('--only', default='', help='run only trials whose name contains this')
     ap.add_argument('--no-post', action='store_true', help='simulate + validate only')
     ap.add_argument('--force-post', action='store_true', help='re-replay even if metrics exist')
+    ap.add_argument('--post-workers', type=int, default=12,
+                    help='processes for replay/scoring (0 = in the trial thread)')
     a = ap.parse_args(argv)
 
     sweep = load_sweep(a.sweep, a.output_root)
@@ -261,17 +266,25 @@ def main(argv=None) -> None:
         workers.put(w)
     t0 = time.monotonic()
     results = []
-    # Extra threads let one trial's replay/scoring overlap the next simulation; the worker
-    # queue still caps concurrent Gazebo instances at `par`.
-    with ThreadPoolExecutor(max_workers=par + max(1, par // 2)) as pool:
+    post_pool = None
+    if not a.no_post and a.post_workers > 0:
+        import multiprocessing as mp
+        from concurrent.futures import ProcessPoolExecutor
+        post_pool = ProcessPoolExecutor(a.post_workers, mp_context=mp.get_context('spawn'))
+    # Trial threads: `par` simulate at once (worker queue), the rest wait on replay/scoring
+    # in the process pool, so post-processing overlaps the next simulations.
+    n_threads = par + (a.post_workers if post_pool else max(1, par // 2))
+    with ThreadPoolExecutor(max_workers=n_threads) as pool:
         futs = {pool.submit(run_one, s, sweep, workers, secs[s.trajectory], not a.no_post,
-                            a.force_post): s for s in specs}
+                            a.force_post, post_pool): s for s in specs}
         for f in as_completed(futs):
             try:
                 results.append(f.result())
             except Exception:
                 log(f'ERROR {futs[f].name}: {traceback.format_exc(limit=3)}')
                 results.append({'trial': futs[f].name, 'status': 'error'})
+    if post_pool is not None:
+        post_pool.shutdown()
     counts: dict[str, int] = {}
     for r in results:
         counts[r['status']] = counts.get(r['status'], 0) + 1

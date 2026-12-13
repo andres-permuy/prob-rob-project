@@ -1,0 +1,28 @@
+name: main
+description: >
+  Main experiment (plan §6, M6). One-at-a-time sweeps around the nominal point
+  (slip 0.12, cmd noise 0.01). N = 10 seeds at every physics point (seeds 1000-1009, shared
+  across points = paired), plus seeds 1010-1019 at the nominal point -> N = 20 there
+  (see main_nominal_extra.yaml). Seeds 1000-1004 at the pilot points are the pilot trials.
+output_root: ~/eskf_runs
+trajectories: [square_1m, figure8, lab4_70s]
+seeds: {base: 1000, count: 10}
+grid:                          # slip sweep at nominal cmd noise
+  wheel_slip: [none, 0.12, 0.25, 0.5, 1.0]
+  cmd_noise: [0.01]
+points:                        # cmd-noise sweep at nominal slip
+  - {wheel_slip: 0.12, cmd_noise: 0.0}
+  - {wheel_slip: 0.12, cmd_noise: 0.03}
+fixed: {rtf: 3.0, engine: dart, sensor_noise_scale: 1.0}
+offline_grid:                  # sensor-noise sweep (offline), one at a time; levels sized
+  - {enc_std: 0.0, imu_noise_scale: 1.0}    # against the measured R (enc 0.185 rad/s,
+  - {enc_std: 0.1, imu_noise_scale: 1.0}    # gyro 0.0026 rad/s): the pilot's 0.05 / x4
+  - {enc_std: 0.2, imu_noise_scale: 1.0}    # were invisible next to them
+  - {enc_std: 0.4, imu_noise_scale: 1.0}
+  - {enc_std: 0.0, imu_noise_scale: 10.0}
+  - {enc_std: 0.0, imu_noise_scale: 30.0}
+replay_variants:
+  nocal: [common.init.gyro_bias_calibration=false, common.init.accel_bias_calibration=false]
+  constuned: [common.process.cv.q_omega=3.63e4, common.process.cv.q_a=4.2,
+              common.process.cmd.q_v=3.59e-3, common.process.cmd.q_omega=6.35e4]
+execution: {parallel: 3, retries: 1, domain_base: 40}

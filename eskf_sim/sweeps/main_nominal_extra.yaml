@@ -1,0 +1,23 @@
+name: main                     # same output folder as main.yaml
+description: >
+  Seeds 1010-1019 at the nominal point only, so the nominal point has N = 20
+  (main.yaml gives seeds 1000-1009 at every point). Run after main.yaml.
+output_root: ~/eskf_runs
+trajectories: [square_1m, figure8, lab4_70s]
+seeds: {base: 1010, count: 10}
+grid:
+  wheel_slip: [0.12]
+  cmd_noise: [0.01]
+fixed: {rtf: 3.0, engine: dart, sensor_noise_scale: 1.0}
+offline_grid:                  # keep identical to main.yaml
+  - {enc_std: 0.0, imu_noise_scale: 1.0}
+  - {enc_std: 0.1, imu_noise_scale: 1.0}
+  - {enc_std: 0.2, imu_noise_scale: 1.0}
+  - {enc_std: 0.4, imu_noise_scale: 1.0}
+  - {enc_std: 0.0, imu_noise_scale: 10.0}
+  - {enc_std: 0.0, imu_noise_scale: 30.0}
+replay_variants:
+  nocal: [common.init.gyro_bias_calibration=false, common.init.accel_bias_calibration=false]
+  constuned: [common.process.cv.q_omega=3.63e4, common.process.cv.q_a=4.2,
+              common.process.cmd.q_v=3.59e-3, common.process.cmd.q_omega=6.35e4]
+execution: {parallel: 3, retries: 1, domain_base: 40}
