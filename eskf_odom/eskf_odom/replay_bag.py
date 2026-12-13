@@ -122,7 +122,13 @@ def odom_columns(odom_rows: list[tuple]) -> dict[str, np.ndarray]:
 
 
 def replay_trial(trial_dir: str | Path, enc_std: float = 0.0, imu_noise_scale: float = 1.0,
-                 overrides=None, ids=None, config_path=None) -> dict:
+                 overrides=None, ids=None, config_path=None, tag: str = '',
+                 inputs: dict | None = None) -> dict:
+    """Replay one trial at one offline noise setting.
+
+    ``tag`` names a variant (e.g. an ablation run with ``overrides``): its output goes to
+    est/<grid>_<tag>/. ``inputs`` lets a caller reuse one bag read across several replays.
+    """
     import pandas as pd
 
     trial_dir = Path(trial_dir)
@@ -140,10 +146,11 @@ def replay_trial(trial_dir: str | Path, enc_std: float = 0.0, imu_noise_scale: f
                          imu_seed=int(seeds.get('spare', 1)))
 
     wall = time.monotonic()
-    inputs = read_inputs(trial_dir / c.BAG_DIR)
+    if inputs is None:
+        inputs = read_inputs(trial_dir / c.BAG_DIR)
     runners = run_replay(inputs, cfgs, noise)
-    grid = offline_grid_id(enc_std, imu_noise_scale)
-    summary = {'trial_dir': str(trial_dir), 'offline_grid_id': grid, 'enc_std': enc_std,
+    grid = offline_grid_id(enc_std, imu_noise_scale) + (f'_{tag}' if tag else '')
+    summary = {'trial_dir': str(trial_dir), 'offline_grid_id': grid, 'tag': tag, 'enc_std': enc_std,
                'imu_noise_scale': imu_noise_scale, 'overrides': {k: v for k, v in ov.items()},
                't_start': marker_time(inputs['markers'], 'start'),
                't_end': marker_time(inputs['markers'], 'end'),
@@ -169,9 +176,10 @@ def main(argv=None) -> None:
     ap.add_argument('--set', action='append', default=[], metavar='KEY=VALUE')
     ap.add_argument('--configs', default='', help='comma-separated subset of config ids')
     ap.add_argument('--config-file', default=None)
+    ap.add_argument('--tag', default='', help='variant name; output goes to est/<grid>_<tag>/')
     a = ap.parse_args(argv)
     ids = [s for s in a.configs.split(',') if s] or None
-    s = replay_trial(a.trial_dir, a.enc_std, a.imu_noise_scale, a.set, ids, a.config_file)
+    s = replay_trial(a.trial_dir, a.enc_std, a.imu_noise_scale, a.set, ids, a.config_file, a.tag)
     print(yaml.safe_dump(s, sort_keys=False))
 
 

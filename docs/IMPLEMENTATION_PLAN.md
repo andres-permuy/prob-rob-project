@@ -329,6 +329,10 @@ Where these conflict with §4–§6b, these win.
      - Inflate the encoder R to cover slip, on NIS evidence.
      - Raise `q_ω` and `q_v` in CMD.
      - Tighten the `b_g` prior through static calibration.
+9. **M5 decisions (with the user, 2026-12-12).**
+   - **Tuning is shared by component.** Each sensor's R is tuned once and used by every config that has that sensor. Each process model's Q is tuned once per model (CV or CMD) and shared across sensor sets.
+   - **Tuning data is separate.** Tuning uses dedicated runs whose seeds are never reused in the reported results.
+   - **Static IMU calibration is on** for all IMU configs, using the 3 s parked window. The nominal set is also replayed with it off, as an ablation.
 
 ## 7. Phase 0: check before writing the sweep code
 

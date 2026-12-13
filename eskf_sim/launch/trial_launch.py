@@ -33,6 +33,7 @@ from launch_ros.actions import Node, SetParameter
 from eskf_odom import contracts as c
 from eskf_sim.command_noise import derive_seeds
 from eskf_sim.sdf_patch import MODEL_NAME, WORLD_NAME, write_trial_files
+from eskf_sim.sweep_spec import trial_params
 from eskf_sim.trajectory import load_trajectory, resolve_trajectory
 
 ARGS = {
@@ -91,9 +92,7 @@ def _setup(context, *args, **kwargs):
                               wheel_slip=slip, imu_noise_scale=float(a['sensor_noise_scale']))
     wall_timeout = float(a['wall_timeout']) or 90.0 + 3.0 * traj.total_s / max(rtf, 0.5)
 
-    params = {'wheel_slip': slip if slip is not None else 0.0, 'cmd_noise': cmd_noise,
-              'sensor_noise_scale': float(a['sensor_noise_scale']), 'rtf': rtf,
-              'engine': a['engine'], 'wheel_slip_enabled': slip is not None}
+    params = trial_params(slip, cmd_noise, float(a['sensor_noise_scale']), rtf, a['engine'])
     meta = {
         'trial_id': out.name, 'trajectory': traj.name, 'trajectory_sha256': traj.sha256,
         'trajectory_duration_s': traj.duration, 'trajectory_path_length_m': traj.path_length(),

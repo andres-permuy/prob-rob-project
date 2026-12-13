@@ -19,23 +19,26 @@ common:
     std_bg: 0.005              # rad/s     (initial)
     std_ba: 0.1                # m/s^2     (initial; covers the +0.055 m/s^2 resting tilt bias)
     # Static calibration from the parked pre-start window, applied identically to every config
-    # using that sensor. Decided in M5 (M2 showed imu_cv turns overconfident with std_ba 0.1 -
-    # EKF linearization once velocity error grows; consistent with std_ba <= 0.01).
-    gyro_bias_calibration: false
-    accel_bias_calibration: false
+    # using that sensor. M2 showed imu_cv turns overconfident with std_ba 0.1 (EKF
+    # linearization once velocity error grows; consistent with std_ba <= 0.01).
+    # M5 decision (plan §6c.9): ON; the nominal set is also replayed OFF as an ablation.
+    gyro_bias_calibration: true
+    accel_bias_calibration: true
+    calibration_window_s: 2.0  # last 2 s of the 3 s parked settle (skips the spawn transient)
     std_bg_calibrated: 5.0e-4  # rad/s
     std_ba_calibrated: 0.01    # m/s^2
 
   noise:
-    # Measurement noise used by the filter R. Offline injection makes the total
-    # std = scale * gz std; filter uses the same totals (fairness rule).
+    # Filter R std per channel = hypot(sensor noise, extra) (runner.measurement_stds).
+    # Sensor noise follows the offline injection (IMU: scale * gz std; encoders: enc_std), so
+    # R tracks every swept level (fairness rule); *_extra is the tuned unmodelled part.
     imu_noise_scale: 1.0
     gyro_std_gz: 2.0e-4        # rad/s (verified, Gazebo IMU noise)
     accel_std_gz: 1.7e-2       # m/s^2 (verified)
-    gyro_std_floor: 2.0e-4     # rad/s
-    accel_std_floor: 5.0e-2    # m/s^2 (initial; > gz std to absorb tilt/vibration)
+    gyro_std_extra: 0.0        # rad/s   (initial)
+    accel_std_extra: 4.7e-2    # m/s^2   (initial; total 0.05 at scale 1: tilt/vibration)
     enc_std: 0.0               # rad/s, injected encoder velocity noise (offline grid)
-    enc_std_floor: 0.022       # rad/s, 4096-tick quantization at 50 Hz (0.077/sqrt(12))
+    enc_std_extra: 0.022       # rad/s   (initial; 4096-tick quantization at 50 Hz, 0.077/sqrt(12))
     use_msg_covariance: false  # bridge does fill it (gyro zz = 4e-8 = SDF value); YAML values used for sweep control
     bg_random_walk: 1.0e-5     # rad/s/sqrt(s)   (initial)
     ba_random_walk: 1.0e-3     # m/s^2/sqrt(s)   (initial)

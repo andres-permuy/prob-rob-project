@@ -36,7 +36,7 @@ setup(
             'cmd_vel_noise_injector = eskf_sim.cmd_vel_noise_injector:main',
             'gt_relay = eskf_sim.gt_relay:main',
             'validate_bag = eskf_sim.validate_bag:main',
-            # M5: run_sweep
+            'run_sweep = eskf_sim.run_sweep:main',  # run inside the eval venv (replay/scoring)
         ],
     },
 )

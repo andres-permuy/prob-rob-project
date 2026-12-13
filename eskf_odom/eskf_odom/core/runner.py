@@ -29,12 +29,18 @@ from .state import A, BA, BG, N, PX, PY, TH, V, W
 
 
 def measurement_stds(noise: dict) -> dict[str, float]:
-    """Filter measurement std per channel (plan §6b.2: total = scale * gz std, with floors)."""
+    """Filter measurement std per channel.
+
+    Independent error sources add in variance: total^2 = (sensor noise)^2 + extra^2, where the
+    sensor noise is what is injected (IMU: scale * gz std; encoders: enc_std) and ``*_extra``
+    is the tuned, unmodelled part (quantization, slip, vibration). So R follows the swept
+    noise at every level (fairness rule, plan §6b.2) while the tuned part stays fixed.
+    """
     s = float(noise['imu_noise_scale'])
     return {
-        'gyro': max(s * float(noise['gyro_std_gz']), float(noise['gyro_std_floor'])),
-        'accel': max(s * float(noise['accel_std_gz']), float(noise['accel_std_floor'])),
-        'encoders': max(float(noise['enc_std']), float(noise['enc_std_floor'])),
+        'gyro': math.hypot(s * float(noise['gyro_std_gz']), float(noise['gyro_std_extra'])),
+        'accel': math.hypot(s * float(noise['accel_std_gz']), float(noise['accel_std_extra'])),
+        'encoders': math.hypot(float(noise['enc_std']), float(noise['enc_std_extra'])),
     }
 
 
@@ -76,8 +82,9 @@ class EskfRunner:
         self.last_enc_t = -math.inf
         self.last_imu_t = -math.inf
         self.dropped_late = 0
-        self._gyro_cal: list[float] = []
-        self._accel_cal: list[float] = []
+        self._gyro_cal: list[tuple[float, float]] = []   # (t, value) before start
+        self._accel_cal: list[tuple[float, float]] = []
+        self.calibration: dict = {}
         self.rows: list[tuple] = []
 
     # ------------------------------------------------------------------ lifecycle
@@ -92,11 +99,16 @@ class EskfRunner:
         P0 = initial_covariance(init)
         # Static IMU calibration from the parked pre-start window (identical for every
         # config that uses the sensor; robot parked -> omega = a = 0).
-        if init.get('gyro_bias_calibration') and 'gyro' in self.cfg.sensors and self._gyro_cal:
-            x0[BG] = float(np.mean(self._gyro_cal))
+        # Only the last `calibration_window_s` before t0 is used (skips the spawn transient).
+        win = float(init.get('calibration_window_s', 2.0))
+        gyro = [g for (t, g) in self._gyro_cal if t >= t0 - win]
+        accel = [a for (t, a) in self._accel_cal if t >= t0 - win]
+        self.calibration = {'n_gyro': len(gyro), 'n_accel': len(accel)}
+        if init.get('gyro_bias_calibration') and 'gyro' in self.cfg.sensors and gyro:
+            x0[BG] = float(np.mean(gyro))
             P0[BG, BG] = float(init['std_bg_calibrated']) ** 2
-        if init.get('accel_bias_calibration') and 'accel' in self.cfg.sensors and self._accel_cal:
-            x0[BA] = float(np.mean(self._accel_cal))
+        if init.get('accel_bias_calibration') and 'accel' in self.cfg.sensors and accel:
+            x0[BA] = float(np.mean(accel))
             P0[BA, BA] = float(init['std_ba_calibrated']) ** 2
         self.filter = ESKF(x0, P0, max_dt=self.max_dt)
         self.t = float(t0)
@@ -121,9 +133,9 @@ class EskfRunner:
     def on_imu(self, t: float, gyro_z: float, accel_x: float) -> None:
         if not self.started:
             if self.cfg.init.get('gyro_bias_calibration'):
-                self._gyro_cal.append(float(gyro_z))
+                self._gyro_cal.append((float(t), float(gyro_z)))
             if self.cfg.init.get('accel_bias_calibration'):
-                self._accel_cal.append(float(accel_x))
+                self._accel_cal.append((float(t), float(accel_x)))
             return
         if self.imu_model is None or self._late(t) or t - self.last_imu_t < self.imu_period - 1e-9:
             return

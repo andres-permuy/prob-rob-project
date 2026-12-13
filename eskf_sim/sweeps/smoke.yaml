@@ -1,0 +1,17 @@
+name: smoke
+description: >
+  Exercise run_sweep end to end in a few minutes: 2 seeds x 2 slip values, two offline noise
+  points and the calibration-off variant, 2 trials in parallel.
+output_root: ~/eskf_runs
+trajectories: [square_1m]
+seeds: [1, 2]
+grid:
+  wheel_slip: [none, 0.5]
+  cmd_noise: [0.01]
+fixed: {rtf: 3.0, engine: dart, sensor_noise_scale: 1.0}
+offline_grid:
+  - {enc_std: 0.0, imu_noise_scale: 1.0}
+  - {enc_std: 0.05, imu_noise_scale: 2.0}
+replay_variants:
+  nocal: [common.init.gyro_bias_calibration=false, common.init.accel_bias_calibration=false]
+execution: {parallel: 2, retries: 1, domain_base: 40}

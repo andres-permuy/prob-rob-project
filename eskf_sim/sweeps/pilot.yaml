@@ -1,0 +1,22 @@
+name: pilot
+description: >
+  5-seed pilot (plan §6): confirms the slip grid and the variance of paired differences that
+  sets N. Seeds 1000-1004 are the first seeds of the main sweep, so with the same output
+  name these trials are reused by resume. Replayed with the frozen noise values.
+output_root: ~/eskf_runs
+trajectories: [square_1m, figure8, lab4_70s]
+seeds: {base: 1000, count: 5}
+grid:                          # slip sweep at nominal cmd noise
+  wheel_slip: [none, 0.12, 0.25, 0.5, 1.0]
+  cmd_noise: [0.01]
+points:                        # cmd-noise sweep at nominal slip
+  - {wheel_slip: 0.12, cmd_noise: 0.0}
+  - {wheel_slip: 0.12, cmd_noise: 0.03}
+fixed: {rtf: 3.0, engine: dart, sensor_noise_scale: 1.0}
+offline_grid:                  # nominal + one step up in each sensor noise
+  - {enc_std: 0.0, imu_noise_scale: 1.0}
+  - {enc_std: 0.05, imu_noise_scale: 1.0}
+  - {enc_std: 0.0, imu_noise_scale: 4.0}
+replay_variants:
+  nocal: [common.init.gyro_bias_calibration=false, common.init.accel_bias_calibration=false]
+execution: {parallel: 3, retries: 1, domain_base: 40}

@@ -27,10 +27,10 @@ def test_all_six_configs_load(cfgs):
 
 def test_overrides_and_bad_keys():
     cfg = load_runner_configs(overrides=['common.noise.enc_std=0.05'], ids=['enc_cv'])['enc_cv']
-    assert EskfRunner(cfg).stds['encoders'] == pytest.approx(0.05)
+    assert EskfRunner(cfg).stds['encoders'] == pytest.approx(math.hypot(0.05, 0.022))
     cfg = load_runner_configs(overrides={'common.noise.imu_noise_scale': 4.0}, ids=['imu_cv'])['imu_cv']
     stds = EskfRunner(cfg).stds
-    assert stds['gyro'] == pytest.approx(8e-4) and stds['accel'] == pytest.approx(0.068)
+    assert stds['gyro'] == pytest.approx(8e-4) and stds['accel'] == pytest.approx(math.hypot(0.068, 0.047))
     with pytest.raises(KeyError):
         load_runner_configs(overrides=['common.noise.typo=1'])
 
@@ -61,9 +61,12 @@ def test_static_imu_calibration():
     cfgs_cal = load_runner_configs(overrides=ov, ids=['imu_cv', 'enc_cv'])
     rng = np.random.default_rng(7)
     r = EskfRunner(cfgs_cal['imu_cv'])
-    for k in range(400):                                   # 2 s parked at 200 Hz
+    for k in range(200):                                   # spawn drop transient (outside window)
+        r.on_imu(k * 0.005, 0.5, 3.0)
+    for k in range(200, 600):                              # 2 s parked at 200 Hz
         r.on_imu(k * 0.005, 0.002 + rng.normal(0, 2e-4), 0.055 + rng.normal(0, 0.017))
-    r.start(2.0)
+    r.start(3.0)
+    assert r.calibration == {'n_gyro': 400, 'n_accel': 400}
     assert r.filter.x[BG] == pytest.approx(0.002, abs=1e-4)
     assert r.filter.x[7] == pytest.approx(0.055, abs=5e-3)
     assert r.filter.P[BG, BG] == pytest.approx(5e-4 ** 2)

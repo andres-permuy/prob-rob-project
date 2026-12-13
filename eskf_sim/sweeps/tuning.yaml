@@ -1,0 +1,14 @@
+name: tuning
+description: >
+  Tuning data (plan §6c.9). Nominal physics point, the three evaluation trajectories, seeds
+  9000+ that are never used for reported results. Noise values are fitted here, then frozen.
+output_root: ~/eskf_runs
+trajectories: [square_1m, figure8, lab4_70s]
+seeds: {base: 9000, count: 4}
+grid:
+  wheel_slip: [0.12]          # nominal
+  cmd_noise: [0.01]           # nominal
+fixed: {rtf: 3.0, engine: dart, sensor_noise_scale: 1.0}
+offline_grid:
+  - {enc_std: 0.0, imu_noise_scale: 1.0}
+execution: {parallel: 3, retries: 1, domain_base: 40}
